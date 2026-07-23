@@ -1,5 +1,6 @@
 # computational-orbital-mechanics
-An exploration of orbital mechanics through the lens of numerical analysis
+
+This project explores mathematical modelling and numerical simulation through the study of orbital mechanics.
 
 ## Features
 - Analytically solving the 2 body problem and Binet's equation.
@@ -18,11 +19,14 @@ An exploration of orbital mechanics through the lens of numerical analysis
 ```
 
 ## Table of Contents
-- [1. Two Body](#1-two-body)
+- [1. The Kepler problem](#1-the-kepler-problem)
     - [1.1 The orbit equation](#11-the-orbit-equation)
     - [1.2 RK4 Implementation](#12-rk4-implementation)
+    - [1.3 Results](#13-results)
+- [2. General Two-Body](#2-general-two-body-problem)
+    - [2.1 Derivation](#21-derivation)
 
-## 1. Two Body 
+## 1. The Kepler problem
 
 ### 1.1 The orbit equation
 
@@ -271,28 +275,28 @@ $$
 Since: 
 
 $$
-A cos(\theta - \theta _0) = A \cos(\theta) \cos(\theta _0) + A \sin(\theta) \sin(\theta _0)
+A cos(\theta - \theta _p) = A \cos(\theta) \cos(\theta _p) + A \sin(\theta) \sin(\theta _p)
 $$
 
 We can define:
 
 $$
-A \cos(\theta - \theta _0) = C_1 \cos(\theta) + C_2 \sin(\theta)
+A \cos(\theta - \theta _p) = C_1 \cos(\theta) + C_2 \sin(\theta)
 $$
 
 Where:
 
 $$
 \begin{cases}
-C_1 = A \cos(\theta _0) \\
-C_2 = A \sin(\theta _0)
+C_1 = A \cos(\theta _p) \\
+C_2 = A \sin(\theta _p)
 \end{cases}
 $$
 
 i.e.,
 
 $$
-C_1^2 + C_2^2 = A^2(\cos^2(\theta _0) + \sin^2(\theta _0))
+C_1^2 + C_2^2 = A^2(\cos^2(\theta _p) + \sin^2(\theta _p))
 $$
 
 i.e.,
@@ -304,13 +308,13 @@ $$
 The equation thus becomes:
 
 $$
-u : \theta \mapsto \frac{GM}{h^2} + A \cos(\theta - \theta _0)
+u : \theta \mapsto \frac{GM}{h^2} + A \cos(\theta - \theta _p)
 $$
 
 i.e.,
 
 $$
-u(\theta) = \frac{GM}{h^2}( 1 + \frac{Ah^2}{GM} \cos(\theta - \theta _0) )
+u(\theta) = \frac{GM}{h^2}( 1 + \frac{Ah^2}{GM} \cos(\theta - \theta _p) )
 $$
 
 Defining the eccentricity by:
@@ -322,13 +326,116 @@ $$
 And substituting into the solution:
 
 $$
-u(\theta) = \frac{GM}{h^2}( 1 + e \cos(\theta - \theta _0) )
+u(\theta) = \frac{GM}{h^2}( 1 + e \cos(\theta - \theta _p) )
 $$
 
 Which finally yields the orbital trajectory:
 
 $$
-r(\theta) = \frac{1}{u(\theta)} = \frac{h^2/GM}{1 + e \cos(\theta - \theta _0)}
+r(\theta) = \frac{1}{u(\theta)} = \frac{h^2/GM}{1 + e \cos(\theta - \theta _p)}
+$$
+
+Lastly, we need to compute the initial conditions $h$, $\theta _ 0$ and $e$:
+
+$$
+h = r^2 \dot{\theta}
+$$
+
+Since it's a constant we can compute it using the initial conditions:
+
+$$
+h = r_0^2 \dot{\theta _ 0}
+$$
+
+i.e.,
+
+$$
+h = x_0 \dot{y}_0 - y_0 \dot{x}_0
+$$
+
+The remaining two can be obtained from the eccentricity vector:
+
+$$
+\mathbf{e} = \frac{\mathbf{v} \times \mathbf{h}}{GM} - \hat{\mathbf{r}}
+$$
+
+Where:
+
+$$
+\begin{cases}
+e = \lVert \mathbf{e} \rVert = \sqrt{e_x^2 + e_y^2} \\
+\theta _p = \text{atan2}(e_y,e_x)
+\end{cases}
+$$
+
+We know that:
+
+$$
+\mathbf{h} = \mathbf{r} \times \mathbf{v}
+$$
+
+i.e.,
+
+$$
+\mathbf{h} = 
+\begin{pmatrix}
+x \\
+y \\
+0
+\end{pmatrix}
+\times
+\begin{pmatrix}
+\dot{x} \\
+\dot{y} \\
+0
+\end{pmatrix} =
+\begin{pmatrix}
+0 \\
+0 \\
+x \dot{y} - y \dot{x}
+\end{pmatrix}
+$$
+
+i.e.,
+
+$$
+\mathbf{h} =
+\begin{pmatrix}
+0 \\
+0 \\
+h
+\end{pmatrix}
+$$
+
+From this we can compute the final cross product need for the eccentricity vector:
+
+$$
+\mathbf{v} \times \mathbf{h} = 
+\begin{pmatrix}
+h \dot{y} \\
+ -h \dot{x} \\
+0
+\end{pmatrix}
+$$
+
+$\Rightarrow$
+
+$$
+\mathbf{e} = 
+\begin{pmatrix}
+\frac{h \dot{y}}{GM} - \frac{x_0}{r_0} \\
+ -\frac{h \dot{x}}{GM} - \frac{y_0}{r_0} \\
+0
+\end{pmatrix}
+$$
+
+i.e.,
+
+$$
+\begin{cases}
+e_x = \frac{h \dot{y}}{GM} - \frac{x_0}{r_0} \\
+e_y = -\frac{h \dot{x}}{GM} - \frac{y_0}{r_0}
+\end{cases}
 $$
 
 This analytical solution provide an exact expression of the orbit and will serve as a first benchmark to test our numerical methods.
@@ -421,5 +528,136 @@ $$
 \begin{cases}
 x = r \cos{\theta} \\
 y = r \sin{\theta}
+\end{cases}
+$$
+
+```Python
+# Analytical solution parameters:
+x0, y0, vx0, vy0 = initial_state
+r0 = np.sqrt(x0**2 + y0**2)
+specific_momentum = x0 * vy0 - y0 * vx0
+ex = ((specific_momentum * vy0) / (G * mass_sun)) - x0 / r0
+ey = (-(specific_momentum * vx0) / (G * mass_sun)) - y0 / r0
+eccentricity = np.sqrt(ex**2 + ey**2)
+periapsis_angle = np.atan2(ey, ex)
+
+# Analytical function:
+def r_analytical(theta):
+    return (specific_momentum**2 /(G * mass_sun)) / (1 + eccentricity *  np.cos(theta - periapsis_angle))
+
+#Analytical solution:
+theta = np.linspace(0, 2*np.pi, 1000)
+x_analytical = r_analytical(theta) * np.cos(theta)
+y_analytical = r_analytical(theta) * np.sin(theta)
+```
+### 1.3 Results
+
+The following plot displays the orbit of the Earth around the Sun as calculated by RK4 and the slight variation of the specific angular momentum caused by the accumulation of numerical errors:
+
+![Earth's orbit](images/angular_momentum.png)
+
+## 2. General Two-Body problem
+
+### 2.1 Derivation
+
+Our first derivation assumed that the mass of the second object was negligeable compared to that of the first one, while this is true for a planet orbiting its star, It is not a reasonable asumption for many binary systems. The following derivation accounts for this: 
+
+Instead of solving the equation for the motion of one of the two bodies, we will be solving the equation of motion for their relative center of mass.
+
+The center of mass of the two objects is:
+
+$$
+\mathbf{R} = \frac{m_1 \mathbf{r_1} + m_2 \mathbf{r_2} }{m_1 + m_2}
+$$
+
+differentiating twice with respect to time yields:
+
+$$
+\ddot{\mathbf{R}} = \frac{m_1 \ddot{\mathbf{r}}_1 + m_2 \ddot{\mathbf{r_2}}}{m_1 + m_2}
+$$
+
+i.e.,
+
+$$
+(m_1 + m_2) \mathbf{\ddot{R}} = \vec{0}
+$$
+
+i.e.,
+
+$$
+\mathbf{\ddot{R}} = \vec{0}
+$$
+
+The center of mass of the system thus moves in a straight line at constant speed.
+
+Define the relative position:
+
+$$
+\mathbf{r} = \mathbf{r_2} - \mathbf{r_1}
+$$
+
+Differentiating twice yields the equation of relative motion:
+
+$$
+\mathbf{\ddot{r}} = \mathbf{\ddot{r}_2} - \mathbf{\ddot{r}_1}
+$$
+
+i.e.,
+
+$$
+\mathbf{\ddot{r}} = -\frac{G m_1}{r^3} \mathbf{r} - \frac{G m_2}{r^3} \mathbf{r}
+$$
+
+i.e.,
+
+$$
+\mathbf{\ddot{r}} = - \frac{G(m_1 + m_2)}{r^3} \mathbf{r}
+$$
+
+setting $M = m_1 + m_2$ yields:
+
+$$
+\mathbf{\ddot{r}} = - \frac{G M}{r^3} \mathbf{r}
+$$
+
+Notice that this is exactly the same equation as the fixed two-body problem, it thus has the exact same solution:
+
+$$
+r(\theta) = \frac{h^2/GM}{1 + e \cos(\theta - \theta _p)}
+$$
+
+Finding the individual orbit equations require us solving the following system:
+
+$$
+\begin{cases}
+\ddot{\mathbf{R}} = \frac{m_1 \ddot{\mathbf{r}}_1 + m_2 \ddot{\mathbf{r_2}}}{M} \\
+\mathbf{\ddot{r}} = \mathbf{\ddot{r}_2} - \mathbf{\ddot{r}_1}
+\end{cases}
+$$
+
+i.e.,
+
+$$
+\begin{cases}
+m_1 \ddot{\mathbf{r}}_1 + m_2 \ddot{\mathbf{r_2}} = M \mathbf{\ddot{R}} \\
+\mathbf{\ddot{r}} = \mathbf{\ddot{r}_2} - \mathbf{\ddot{r}_1}
+\end{cases}
+$$
+
+This gives:
+
+$$
+\begin{cases}
+\mathbf{r_1} = \mathbf{R} -\frac{m_2}{m_1 + m_2} \mathbf{r} \\
+\mathbf{r_2} = \mathbf{R} +\frac{m_1}{m_1 + m_2} \mathbf{r}
+\end{cases}
+$$
+
+since $\mathbf{\ddot{R}} = 0$, we can use the center of mass reference frame where $\mathbf{R} = 0$:
+
+$$
+\begin{cases}
+\mathbf{r_1} = -\frac{m_2}{m_1 + m_2} \mathbf{r} \\
+\mathbf{r_2} = \frac{m_1}{m_1 + m_2} \mathbf{r}
 \end{cases}
 $$

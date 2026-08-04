@@ -12,7 +12,8 @@ This project explores mathematical modelling and numerical simulation through th
 .
 ├── images/                     # Figures used in the report/README
 ├── models/
-│   └── two_body.py             # RK4 implementation of the problem
+│   ├── angular_momentum_rk4.py # Checking angular momentum conservation
+│   └── kepler.py             # RK4 implementation of the kepler problem
 ├── utils/
 │   └── utilities.py            # Numerical solvers and helper functions
 └── README.md                   # Project documentation
@@ -23,8 +24,10 @@ This project explores mathematical modelling and numerical simulation through th
     - [1.1 The orbit equation](#11-the-orbit-equation)
     - [1.2 RK4 Implementation](#12-rk4-implementation)
     - [1.3 Results](#13-results)
-- [2. General Two-Body](#2-general-two-body-problem)
+- [2. General Two-Body problem](#2-general-two-body-problem)
     - [2.1 Derivation](#21-derivation)
+    - [2.2 RK4 Implementation](#22-implementation)
+    - [2.3 Results](#23-results)
 
 ## 1. The Kepler problem
 
@@ -275,7 +278,7 @@ $$
 Since: 
 
 $$
-A cos(\theta - \theta _p) = A \cos(\theta) \cos(\theta _p) + A \sin(\theta) \sin(\theta _p)
+A \cos(\theta - \theta _p) = A \cos(\theta) \cos(\theta _p) + A \sin(\theta) \sin(\theta _p)
 $$
 
 We can define:
@@ -364,7 +367,7 @@ Where:
 $$
 \begin{cases}
 e = \lVert \mathbf{e} \rVert = \sqrt{e_x^2 + e_y^2} \\
-\theta _p = \text{atan2}(e_y,e_x)
+\theta _p = \operatorname{atan2}(e_y,e_x)
 \end{cases}
 $$
 
@@ -438,7 +441,7 @@ e_y = -\frac{h \dot{x}}{GM} - \frac{y_0}{r_0}
 \end{cases}
 $$
 
-This analytical solution provide an exact expression of the orbit and will serve as a first benchmark to test our numerical methods.
+This analytical solution provides an exact expression of the orbit and will serve as a first benchmark to test our numerical methods.
 
 ### 1.2 RK4 Implementation
 
@@ -560,7 +563,7 @@ The following plot displays the orbit of the Earth around the Sun as calculated 
 
 ### 2.1 Derivation
 
-Our first derivation assumed that the mass of the second object was negligeable compared to that of the first one, while this is true for a planet orbiting its star, It is not a reasonable asumption for many binary systems. The following derivation accounts for this: 
+Our first derivation assumed that the mass of the second object was negligible compared to that of the first one, while this is true for a planet orbiting its star, It is not a reasonable assumption for many binary systems. The following derivation accounts for this: 
 
 Instead of solving the equation for the motion of one of the two bodies, we will be solving the equation of motion for their relative center of mass.
 
@@ -661,3 +664,77 @@ $$
 \mathbf{r_2} = \frac{m_1}{m_1 + m_2} \mathbf{r}
 \end{cases}
 $$
+
+### 2.2 Implementation
+
+Since we need to calculate the position of the two bodies at once, our state vector needs to include the positions and velocities of the two objects:
+
+$$
+\mathbf{s} =
+\begin{pmatrix}
+x_1 \\
+y_1 \\
+\dot{x}_1 \\
+\dot{y}_1 \\
+x_2 \\
+y_2 \\
+\dot{x}_2 \\
+\dot{y}_2
+\end{pmatrix}
+$$
+
+Consequently, the equation satisfied by the state vector will also change:
+
+$$
+\mathbf{\dot{s}} = 
+\begin{pmatrix}
+\dot{x}_1 \\
+\dot{y}_1 \\
+\ddot{x}_1 \\
+\ddot{y}_1 \\
+\dot{x}_2 \\
+\dot{y}_2 \\
+\ddot{x}_2 \\
+\ddot{y}_2
+\end{pmatrix} =
+\begin{pmatrix}
+\dot{x}_1 \\
+\dot{y}_1 \\
+\frac{GM}{r^3} x_1 \\
+\frac{GM}{r^3} y_1 \\
+\dot{x}_2 \\
+\dot{y}_2 \\
+ -\frac{GM}{r^3} x_2\\
+ -\frac{GM}{r^3} y_2
+\end{pmatrix}
+$$
+
+i.e.,
+
+$$
+\mathbf{\dot{s}} = f(\mathbf{s})
+$$
+
+Where $f$ is:
+
+$$
+f : \mathbf{s} \mapsto 
+\begin{pmatrix}
+\dot{x}_1 \\
+\dot{y}_1 \\
+\frac{GM}{r^3} x_1 \\
+\frac{GM}{r^3} y_1 \\
+\dot{x}_2 \\
+\dot{y}_2 \\
+ -\frac{GM}{r^3} x_2\\
+ -\frac{GM}{r^3} y_2
+\end{pmatrix}
+$$
+
+### 2.3 Results:
+
+As expected, the Two bodies both orbit their common center of mass:
+
+![Full Two-Body](images/full_two_body.png)
+
+Despite RK4 being a fourth-order method, we can already notice the orbits drifting from their elliptic path after a few rotations. This is because while very accurate, RK4 is not a symplectic method : it artificially loses or adds energy to the system which makes the orbits either spiral in or out.

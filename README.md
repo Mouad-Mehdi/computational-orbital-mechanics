@@ -367,7 +367,7 @@ Where:
 $$
 \begin{cases}
 e = \lVert \mathbf{e} \rVert = \sqrt{e_x^2 + e_y^2} \\
-\theta _p = \operatorname{atan2}(e_y,e_x)
+\theta _p = \text{atan2}(e_y,e_x)
 \end{cases}
 $$
 

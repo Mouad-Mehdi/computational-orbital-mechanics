@@ -46,6 +46,9 @@ This project explores why that structure matters, how it arises from Hamiltonian
     - [3.1 Lagrangian Mechanics](#31-lagrangian-mechanics)
     - [3.2 Hamiltonian Mechanics](#32-hamiltonian-mechanics)
     - [3.3 Two Body Problem Hamiltonian reformulation](#33-two-body-reformulation)
+    - [3.4 Symplectic Geometry](#34-symplectic-geometry)
+    - [3.5 Hamiltonian Flow](#35-hamiltonian-flow)
+    - [3.6 Symplectic Euler](#36-symplectic-euler)
 
 ## 1. The Kepler problem
 
@@ -987,3 +990,308 @@ $$
 \mathbf{\dot{p}_2} = -Gm_1 m_2 \frac{\mathbf{r_2} - \mathbf{r_1}}{\lVert r_2 - r_1 \rVert^3}
 \end{cases}
 $$
+
+### 3.4 Symplectic Geometry
+
+The reason behind the use of symplectic integrators lies in the specific geometry of Hamiltonian mechanics. Hamiltonian mechanics consider the dynamics of a system as a trajectory in phase space, whose coordinates are the generalized position and momenta:
+
+$$
+(\mathbf{q},\mathbf{p})
+$$
+
+In our orbital mechanics case, phase space is a symplectic space, which is a special kind of vector space equipped with a symplectic form: 
+
+$$
+\omega : \mathbb{V} \times \mathbb{V} \to \mathbb{R}
+$$
+
+This form is:
+
+- Bilinear:
+
+$$
+\forall (x,y,z) \in \mathbb{V}^3 , \forall (a,b) \in \mathbb{R}^2 :
+$$
+
+$$
+\begin{cases}
+\omega(ax +by, z) = a\omega(x,z) + b\omega(y,z) \\
+\omega(x ,ay + bz) = a\omega(x,y) + b\omega(x,z)
+\end{cases}
+$$
+
+- Antisymmetric:
+
+$$
+\forall (u,v) \in \mathbb{V}^2 : \omega(u,v) = - \omega(v,u)
+$$
+
+- Non-degenerate:
+
+$$
+\text{Let } u \in \mathbb{V}:
+$$
+
+$$
+\omega(u,v) = 0 \ \forall v \in \mathbb{V} \Rightarrow u = 0_{\mathbb{V}}
+$$
+
+The canonical symplectic form is:
+
+$$
+\omega = \sum_{i= 1}^{n}{dq_i \wedge dp_i}
+$$
+
+Or more compactly:
+
+$$
+\omega(x,y) = x^T J y
+$$
+
+Where:
+
+$$
+J =
+\begin{pmatrix}
+0 & I \\
+ -I & 0
+\end{pmatrix}
+$$
+
+### 3.5 Hamiltonian flow
+
+The state of our system at any point in time can be represented using a single vector $z \in \mathbb{R}^{8}$ in phase space:
+
+$$
+\mathbf{z} = 
+\begin{pmatrix}
+\mathbf{q} \\
+\mathbf{p}
+\end{pmatrix}
+$$
+
+With $(q,p) \in \mathbb{R}^4 \times \mathbb{R}^4$.
+
+From Hamilton's equations we know that:
+
+$$
+\dot{\mathbf{z}} = 
+\begin{pmatrix}
+\mathbf{\dot{q}} \\
+\mathbf{\dot{p}}
+\end{pmatrix} =
+\begin{pmatrix}
+\frac{\partial H}{\partial \mathbf{p}} \\
+ -\frac{\partial H}{\partial \mathbf{q}}
+\end{pmatrix}
+$$
+
+Given that the gradient of the Hamiltonian is:
+
+$$
+\nabla H =  
+\begin{pmatrix}
+\frac{\partial H}{\partial \mathbf{q}} \\
+\frac{\partial H}{\partial \mathbf{p}}
+\end{pmatrix}
+$$
+
+We can conclude that:
+
+$$
+\begin{pmatrix}
+0 & I \\
+ -I & 0
+\end{pmatrix}
+\begin{pmatrix}
+\frac{\partial H}{\partial \mathbf{q}} \\
+\frac{\partial H}{\partial \mathbf{p}}
+\end{pmatrix} =
+\begin{pmatrix}
+\frac{\partial H}{\partial \mathbf{p}} \\
+ -\frac{\partial H}{\partial \mathbf{q}}
+\end{pmatrix}
+$$
+
+i.e.,
+
+$$
+\mathbf{\dot{z}} = J \nabla H(z)
+$$
+
+This defines the Hamiltonian flow:
+
+$$
+\phi_t(z_0) = z(t)
+$$
+
+Which is simply a function giving us the state of our system at a certain point in time _t_ given an initial state.
+
+The Hamiltonian flow preserves the symplectic geometry of phase space:
+
+$$
+D \phi_t(z) ^T J D \phi_t(z) = J
+$$
+
+Any numerical approximation of the orbital trajectory must also preserve this structure in order to stay over long time periods.
+
+### 3.6 Symplectic Euler
+
+Notice that in our case, the Hamiltonian is simply the total energy of the system:
+
+$$
+H = T + V
+$$
+
+More precisely:
+
+$$
+H = T(\mathbf{p}) + V(\mathbf{q})
+$$
+
+Where:
+
+$$
+\begin{cases}
+T(\mathbf{p}) = \frac{\lVert p_1 \rVert^2}{2 m_1} + \frac{\lVert p_2 \rVert^2}{2 m_2} \\
+V(\mathbf{q}) = - G\frac{m_1 m_2}{\lVert r_2 - r_1 \rVert} 
+\end{cases}
+$$
+
+This is the basis of the most basic symplectic integrator.
+
+Regular Euler follows directly from the first order Taylor expansion of the function we're trying to approximate, as shown in the [Euler's Method](https://github.com/Mouad-Mehdi/computational-ballistics#22-eulers-method) section of my projectile motion project.
+
+Symplectic Euler follow the exact same principle, but instead of applying Euler to the full system, we take advantage of the fact that the Hamiltonian is separable:
+
+$$
+H = T(\mathbf{p}) + V(\mathbf{q})
+$$
+
+Since Hamilton's equation are:
+
+$$
+\begin{cases}
+\mathbf{\dot{q}} = \frac{\partial H}{\partial \mathbf{p}} \\
+\mathbf{\dot{p}} = -\frac{\partial H}{\partial \mathbf{q}}
+\end{cases}
+$$
+
+This is thus exactly:
+
+$$
+\begin{cases}
+\mathbf{\dot{q}} = \frac{\partial T}{\partial \mathbf{p}} \\
+\mathbf{\dot{p}} = -\frac{\partial V}{\partial \mathbf{q}}
+\end{cases}
+$$
+
+Standard Euler would have us compute the position and momentum this way:
+
+$$
+\begin{cases}
+\mathbf{q_{n+1}} = \mathbf{q_n} + h \nabla T(p_n) \\
+\mathbf{p_{n+1}} = \mathbf{p_n} - h \nabla V (q_n)
+\end{cases}
+$$
+
+The jacobian $D \phi_t$ of the standard Euler update does not, in general, satisfy:
+
+$$
+D \phi_t(z) ^T J D \phi_t(z) = J
+$$
+
+And is thus not symplectic.
+
+Since the Hamiltonian is separable, we can decompose the flow into two distinct steps:
+
+1. The kick
+
+Consider only the Potential part of the Hamiltonian:
+
+$$
+H_V = V(q)
+$$
+
+Hamilton's equations then become:
+
+$$
+\begin{cases}
+\mathbf{\dot{q}} = 0 \\
+\mathbf{\dot{p}} = -\frac{\partial V}{\partial \mathbf{q}}
+\end{cases}
+$$
+
+note $K$ the flow generated by this operation:
+
+$$
+K : (q,p) \mapsto (q, p - t \nabla V(q))
+$$
+
+2. The drift
+
+Now consider only the Kinetic part of the Hamiltonian:
+
+$$
+H_T = T(p)
+$$
+
+Hamilton's equations then become:
+
+$$
+\begin{cases}
+\mathbf{\dot{q}} = \frac{\partial T}{\partial \mathbf{p}} \\
+\mathbf{\dot{p}} = 0
+\end{cases}
+$$
+
+Note $D$ the flow generated by this operation:
+
+$$
+D_t : (q,p) \mapsto (q + t \nabla T(p),p)
+$$
+
+Combining these two steps give back the full map:
+
+$$
+\Phi_t = D_t \circ K_t
+$$
+
+Symplectic Euler simply take advantage of this fact and update the momentum (the Kick) then the position (the Drift)
+
+$$
+\begin{cases}
+\mathbf{p_{n+1}} = \mathbf{p_n} - h \nabla V (q_n) \\
+\mathbf{q_{n+1}} = \mathbf{q_n} + h \nabla T(p_{n+1})
+\end{cases}
+$$
+
+This can be physically interpreted as:  
+1. Kick : Update the momentum using the gravitational force 
+2. drift : Update the position using the momentum
+
+This directly correlates to the Symplectic Euler implementation I wrote:
+
+```Python
+# A symplectic Euler implementation 
+# State vector is of form [q_1, q_2, p_1, p_2]
+def symplectic_euler(grad_V, grad_T, a, b, h, initial):
+    t = a
+    state = initial.copy()
+    points = []
+    times = []
+    while t < b :
+        points.append(state)
+        times.append(t)
+        q_n = state[0:2]
+        p_n = state[2:4]
+
+        # Kick
+        p_next = p_n - h * grad_V(q_n)
+        # Drift
+        q_next = q_n + h * grad_T(p_next)
+
+        state = np.concatenate((q_next, p_next))
+        t = t + h
+    return np.array(times), np.array(points)
+```

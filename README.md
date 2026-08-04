@@ -1,6 +1,18 @@
 # computational-orbital-mechanics
 
-This project explores mathematical modelling and numerical simulation through the study of orbital mechanics.
+This project explores computational orbital mechanics through the mathematical and numerical study of gravitational dynamical systems. It starts with the classical two-body problem, deriving its analytical solution from Newtonian mechanics and Binet's equation, before moving toward numerical integration and more general formulations.
+
+The project then introduces the Hamiltonian formulation of the two and three-body problems, providing the mathematical framework needed to study the geometry underlying Hamiltonian dynamics. In particular, it explores symplectic geometry and why Hamiltonian flows preserve the symplectic form.
+
+Finally, these ideas are applied to symplectic numerical integration, including the derivation and implementation of the Symplectic Euler method. The goal is not simply to simulate orbits, but to understand the mathematical structure behind the dynamics and how different numerical methods interact with that structure.
+
+## Why should I care?
+
+Numerical simulations of dynamical systems are not just about obtaining a trajectory that looks correct. Over long time scales, numerical errors can accumulate and produce qualitatively incorrect behavior.
+
+Hamiltonian systems have a rich geometric structure that ordinary numerical methods do not necessarily preserve. Symplectic integrators are designed to respect this structure, making them particularly well suited for long term simulations of Hamiltonian systems such as planetary orbits.
+
+This project explores why that structure matters, how it arises from Hamiltonian mechanics, and how it can be exploited when designing numerical methods.
 
 ## Features
 - Derived Binet's equation from first principles and obtained its analytical solution.

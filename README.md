@@ -3,8 +3,10 @@
 This project explores mathematical modelling and numerical simulation through the study of orbital mechanics.
 
 ## Features
-- Analytically solving the 2 body problem and Binet's equation.
-- Implemented RK4 to numerically solve the 2 body problem.
+- Derived Binet's equation from first principles and obtained its analytical solution.
+- Implemented RK4 to numerically solve the two-body problem.
+- Developed the Hamiltonian formulation of the two and three-body problems.
+- Provided a detailed explanation of symplectic spaces and the preservation of the symplectic form under Hamiltonian flows.
 
 ## Repository Structure
 
@@ -28,6 +30,10 @@ This project explores mathematical modelling and numerical simulation through th
     - [2.1 Derivation](#21-derivation)
     - [2.2 RK4 Implementation](#22-implementation)
     - [2.3 Results](#23-results)
+- [3. Symplectic Integrators](#3-symplectic-integrators)
+    - [3.1 Lagrangian Mechanics](#31-lagrangian-mechanics)
+    - [3.2 Hamiltonian Mechanics](#32-hamiltonian-mechanics)
+    - [3.3 Two Body Problem Hamiltonian reformulation](#33-two-body-reformulation)
 
 ## 1. The Kepler problem
 
@@ -738,3 +744,234 @@ As expected, the Two bodies both orbit their common center of mass:
 ![Full Two-Body](images/full_two_body.png)
 
 Despite RK4 being a fourth-order method, we can already notice the orbits drifting from their elliptic path after a few rotations. This is because while very accurate, RK4 is not a symplectic method : it artificially loses or adds energy to the system which makes the orbits either spiral in or out.
+
+## 3 Symplectic Integrators
+
+Up to this point, we have formulated our mechanics problems exclusively using Newtonian mechanics. To properly understand what a symplectic integrator is and how it works, we must formulate our problems using Hamiltonian mechanics. To understand Hamiltonian mechanics, however, the most appropriate way is to first learn Lagrangian mechanics. As the saying goes, "To make an apple pie from scratch, one must first invent the universe."
+
+### 3.1 Lagrangian Mechanics
+
+Instead of calculating the dynamics of a system by directly summing the forces applied on it, Lagrangian mechanics instead uses the energy of the system. The Lagrangian is defined by:
+
+$$
+L = T - V
+$$
+
+Where $T$ is the kinetic energy, and $V$ is the potential energy.
+
+And the action can be defined as:
+
+$$
+S = \int_{t_1}^{t_2}{L(\mathbf{q}, \dot{\mathbf{q}}, t) dt}
+$$
+
+
+Where :
+- $\mathbf{q}$ represents the generalized coordinates
+- ${\mathbf{\dot{q}}}$ is the generalized velocity
+
+The principle of stationary action states that the path taken will always be the one where the action is stationary:
+
+$$
+\delta S = 0
+$$
+
+i.e.,
+
+$$
+\delta \int_{t_1}^{t_2}(T-V)dt = 0
+$$
+
+This naturally leads to the Euler Lagrange equation:
+
+$$
+\frac{d}{dt}(\frac{\partial L}{\partial \mathbf{\dot{q}}}) - \frac{\partial L}{\partial \mathbf{q}} = 0
+$$
+
+Which is the fundamental equation of motion in Lagrangian mechanics
+
+### 3.2 Hamiltonian mechanics
+
+Hamiltonian mechanics uses the same formalism as Lagrangian mechanics, but describe the state of the system as:
+
+$$
+(\mathbf{q},\mathbf{p})
+$$
+
+Where:
+- $\mathbf{q}$ represents the generalized coordinate
+- $\mathbf{p}$ is the momentum
+
+Where the momentum is defined as:
+
+$$
+\mathbf{p} = \frac{\partial L}{\partial \dot{\mathbf{q}}}
+$$
+
+The Hamiltonian is obtained by a Legendre transform of the Lagrangian:
+
+$$
+H(\mathbf{q}, \mathbf{p},t) = \mathbf{p} \cdot \dot{\mathbf{q}} - L(\mathbf{q}, \dot{\mathbf{q}},t)
+$$
+
+The fundamental equations of motion are thus:
+
+$$
+\begin{cases}
+\dot{\mathbf{q}} = \frac{\partial H}{\partial p} \\
+\dot{\mathbf{p}} = -\frac{\partial H}{\partial q}
+\end{cases}
+$$
+
+### 3.3 Two-Body reformulation
+
+For our two-body case, the Hamiltonian formulation is:
+
+$$
+H = \mathbf{p} \cdot \dot{\mathbf{q}} - L(\mathbf{q}, \dot{\mathbf{q}},t )
+$$
+
+The generalized coordinates $q$ are:
+
+$$
+\mathbf{q} = \mathbf{r} = (\mathbf{r_1}, \mathbf{r_2}) = (x_1, y_1, x_2, y_2)
+$$
+
+And the Lagrangian is:
+
+$$
+L(\mathbf{q}, \dot{\mathbf{q}}, t) = T - V
+$$
+
+The kinetic energy is thus:
+
+$$
+T = \frac{1}{2} m_1 \lVert \dot{r_1} \rVert^2 + \frac{1}{2} m_2 \lVert \dot{r_2} \rVert^2
+$$
+
+i.e.,
+
+$$
+T = \frac{1}{2} m_1 \mathbf{\dot{{r_1}}} \cdot \mathbf{\dot{{r_1}}} +  \frac{1}{2} m_2 \mathbf{\dot{{r_2}}} \cdot \mathbf{\dot{{r_2}}}
+$$
+
+And the potential energy is purely gravitational:
+
+$$
+V = -G\frac{m_1 m_2}{\lVert \mathbf{r_2} - \mathbf{r_1} \rVert} 
+$$
+
+The Lagrangian is thus:
+
+$$
+L = \frac{1}{2} m_1 \lVert \dot{r_1} \rVert^2 + \frac{1}{2} m_2 \lVert \dot{r_2} \rVert^2 + G\frac{m_1 m_2}{\lVert r_2 - r_1 \rVert}
+$$
+
+And the canonical momenta is:
+
+$$
+\mathbf{p} =
+\begin{pmatrix}
+\mathbf{p_1} \\
+\mathbf{p_2}
+\end{pmatrix}
+$$
+
+Where:
+
+$$
+\begin{cases}
+\mathbf{p_1} = \frac{\partial L}{\partial \dot{\mathbf{r_1}}} = m_1 \mathbf{\dot{r_1}} \\
+\mathbf{p_2} = \frac{\partial L}{\partial \dot{\mathbf{r_2}}} = m_2 \mathbf{\dot{r_2}}
+\end{cases}
+$$
+
+Which means the Hamiltonian is:
+
+$$
+H = m_1 \mathbf{\dot{r_1}} \cdot \mathbf{\dot{r_1}} +  m_2 \mathbf{\dot{r_2}} \cdot \mathbf{\dot{r_2}} - (\frac{1}{2} m_1 \lVert \dot{r_1} \rVert^2 + \frac{1}{2} m_2 \lVert \dot{r_2} \rVert^2 + G\frac{m_1 m_2}{\lVert r_2 - r_1 \rVert})
+$$
+
+i.e.,
+
+$$
+H = \frac{1}{2}m_1 \lVert \dot{r_1} \rVert^2 + \frac{1}{2}m_2 \lVert \dot{r_2} \rVert^2 - G\frac{m_1 m_2}{\lVert r_2 - r_1 \rVert}
+$$
+
+i.e.,
+
+$$
+H = \frac{\lVert p_1 \rVert^2}{2 m_1} + \frac{\lVert p_2 \rVert^2}{2 m_2} - G\frac{m_1 m_2}{\lVert r_2 - r_1 \rVert}
+$$
+
+And the equations of motion are:
+
+$$
+\begin{cases}
+\mathbf{\dot{q}} = \frac{\partial H}{\partial \mathbf{p}} \\
+\mathbf{\dot{p}} = -\frac{\partial H}{\partial \mathbf{q}}
+\end{cases}
+$$
+
+i.e.,
+
+$$
+\begin{cases}
+\mathbf{\dot{q}} = \frac{\partial }{\partial \mathbf{p}} (\frac{1}{2}m_1 (\frac{ \mathbf{p_1}}{m_1})^2 + \frac{1}{2}m_2 (\frac{\mathbf{p_2}}{m_2})^2 - G\frac{m_1 m_2}{\lVert r_2 - r_1 \rVert})\\
+\mathbf{\dot{p}} = -\frac{\partial }{\partial \mathbf{q}} (\frac{1}{2}m_1 (\frac{ \mathbf{p_1}}{m_1})^2 + \frac{1}{2}m_2 (\frac{\mathbf{p_2}}{m_2})^2 - G\frac{m_1 m_2}{\lVert r_2 - r_1 \rVert})
+\end{cases} 
+$$
+
+i.e.,
+
+$$
+\begin{cases}
+\mathbf{\dot{q}} = 
+\begin{pmatrix}
+\frac{\mathbf{p_1}}{m_1} \\
+\frac{\mathbf{p_2}}{m_2}
+\end{pmatrix} \\
+\mathbf{\dot{p}} = 
+\begin{pmatrix}
+ -Gm_1 m_2\frac{\partial }{\partial \mathbf{q_1}} (\frac{1}{\lVert r_2 - r_1 \rVert}) \\
+ -Gm_1 m_2\frac{\partial }{\partial \mathbf{q_2}} (\frac{1}{\lVert r_2 - r_1 \rVert})
+\end{pmatrix}
+\end{cases} 
+$$
+
+The second equation is exactly:
+
+$$
+\begin{pmatrix}
+\nabla_{r_1} (\frac{1}{\lVert r_2 - r_1 \rVert}) \\
+\nabla_{r_2} (\frac{1}{\lVert r_2 - r_1 \rVert})
+\end{pmatrix}
+$$
+
+i.e.,
+
+$$
+\mathbf{\dot{p}} = 
+\begin{pmatrix}
+Gm_1 m_2 \frac{\mathbf{r_2} - \mathbf{r_1}}{\lVert r_2 - r_1 \rVert^3}\\
+ -Gm_1 m_2 \frac{\mathbf{r_2} - \mathbf{r_1}}{\lVert r_2 - r_1 \rVert^3}
+\end{pmatrix}
+$$
+
+The equations of motion are thus, for the first object:
+
+$$
+\begin{cases}
+\mathbf{\dot{q}_1} = \frac{\mathbf{p_1}}{m_1} \\
+\mathbf{\dot{p}_1} = Gm_1 m_2 \frac{\mathbf{r_2} - \mathbf{r_1}}{\lVert r_2 - r_1 \rVert^3}
+\end{cases}
+$$
+
+And for the second one:
+
+$$
+\begin{cases}
+\mathbf{\dot{q}_2} = \frac{\mathbf{p_2}}{m_2} \\
+\mathbf{\dot{p}_2} = -Gm_1 m_2 \frac{\mathbf{r_2} - \mathbf{r_1}}{\lVert r_2 - r_1 \rVert^3}
+\end{cases}
+$$
